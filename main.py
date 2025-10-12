@@ -23,7 +23,7 @@ async def process_concurrently(conn,task):
         cur = conn.cursor()
 
         # Acquire an advisory lock
-        cur.execute("SELECT pg_try_advisory_lock(%s);", (task['id'],))        
+        cur.execute("SELECT pg_advisory_lock(%s);", (task['id'],))        
         # Simulate task processing time.sleep(2)
 
         acquired = cur.fetchone()[0]
@@ -31,7 +31,7 @@ async def process_concurrently(conn,task):
             print(f"Task {task['id']} is already being processed by another worker.")
             return
 
-        time.sleep(5)  # Simulate a task taking some time to process
+        await asyncio.sleep(5)  # Simulate a task taking some time to process
         # change the status of the task to 'completed'
         cur.execute("UPDATE tasks SET status = %s, updated_at=%s  WHERE id = %s ;", ('completed', time.strftime('%Y-%m-%d %H:%M:%S'),task['id'], ))
         cur.connection.commit()       
