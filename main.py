@@ -23,7 +23,7 @@ async def process_concurrently(conn,task):
         cur = conn.cursor()
 
         # Acquire an advisory lock
-        cur.execute("SELECT pg_advisory_lock(%s);", (task['id'],))        
+        cur.execute("SELECT pg_try_advisory_lock(%s);", (task['id'],))        
         # Simulate task processing time.sleep(2)
 
         acquired = cur.fetchone()[0]
@@ -62,10 +62,14 @@ async def main():
         
         # Retrieve query results
         records = cur.fetchall()
+        tasks = []
         for record in records:
             task = {'id': record[0], 'name': record[1], 'status': record[2]}
             print(f"Processing task: {json.dumps(task)}")
-            await process_concurrently(conn, task)
+            tasks.append(asyncio.create_task(process_concurrently(conn, task)))
+       
+        await asyncio.gather(*tasks)
+        print("All tasks processed.")
         
         # Close communication with the database
         cur.close()
